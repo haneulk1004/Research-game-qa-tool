@@ -72,7 +72,7 @@
 
 ### **1. 리포지토리 클론**
 ```bash
-git clone https://github.com/yourusername/universal-game-qa-tool.git
+git clone https://github.com/haneulk1004/universal-game-qa-tool.git
 cd universal-game-qa-tool
 ```
 
@@ -325,8 +325,10 @@ pip install -r requirements.txt
 
 **김하늘**
 - 포지션: Game QA Engineer (지원)
-- 프로젝트: QA 지원 포트폴리오
-- Email: sonicsilver@naver.com
+- 프로젝트: 에이스프로젝트 지원 포트폴리오
+- Email: your.email@example.com
+- LinkedIn: [linkedin.com/in/yourprofile](https://linkedin.com/in/yourprofile)
+- Portfolio: [yourportfolio.com](https://yourportfolio.com)
 
 ---
 
