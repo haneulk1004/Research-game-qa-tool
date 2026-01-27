@@ -7,7 +7,7 @@
 
 **모든 게임 장르를 지원하는 실시간 유저 리뷰 분석 & QA 인사이트 도출 시스템**
 
-에이스프로젝트 게임 QA 포지션 지원을 위한 포트폴리오 프로젝트입니다.
+게임 QA 포지션 지원을 위한 포트폴리오 프로젝트입니다.
 
 ---
 
@@ -72,7 +72,7 @@
 
 ### **1. 리포지토리 클론**
 ```bash
-git clone https://github.com/yourusername/universal-game-qa-tool.git
+git clone https://github.com/haneulk1004/universal-game-qa-tool.git
 cd universal-game-qa-tool
 ```
 
