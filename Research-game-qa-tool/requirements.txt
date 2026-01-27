@@ -1,0 +1,6 @@
+# Universal Game QA Tool - 크롤링 스크립트 필수 패키지
+# 설치: pip install -r requirements.txt
+
+google-play-scraper>=1.2.4
+app-store-scraper>=0.3.5
+pandas>=1.5.0
