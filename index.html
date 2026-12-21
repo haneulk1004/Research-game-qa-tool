@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="CSV 게임 리뷰를 키워드 규칙으로 분류하고 QA 체크리스트 초안을 만드는 도구">
+  <title>게임 리뷰 QA 분석 — 김하늘</title>
+  <style>
+    :root {
+      --ink: #17202a;
+      --muted: #5d6b76;
+      --line: #d9e1e5;
+      --teal: #0f5e6b;
+      --teal-dark: #0a4650;
+      --coral: #d95d39;
+      --paper: #ffffff;
+      --wash: #eef4f5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+      line-height: 1.55;
+      word-break: keep-all;
+    }
+    .wrap { width: min(1120px, calc(100% - 40px)); margin: 0 auto; padding: 42px 0 64px; }
+    .eyebrow { color: var(--teal); font-weight: 800; font-size: 14px; letter-spacing: .02em; }
+    h1 { margin: 8px 0 12px; font-size: clamp(34px, 6vw, 58px); line-height: 1.08; letter-spacing: -.04em; }
+    .lede { max-width: 780px; margin: 0; color: var(--muted); font-size: 18px; }
+    .notice { margin: 26px 0; padding: 16px 0; border-top: 3px solid var(--teal); border-bottom: 1px solid var(--line); }
+    .notice strong { color: var(--teal-dark); }
+    .grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 34px; align-items: start; }
+    h2 { margin: 0 0 14px; font-size: 24px; letter-spacing: -.02em; }
+    h3 { margin: 26px 0 10px; font-size: 18px; }
+    p { margin: 0 0 14px; }
+    .muted { color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+    button, .button {
+      min-height: 44px;
+      border: 1px solid var(--teal);
+      border-radius: 6px;
+      padding: 0 16px;
+      background: #fff;
+      color: var(--teal-dark);
+      font: inherit;
+      font-weight: 750;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+    }
+    button.primary { background: var(--teal); color: #fff; }
+    button:hover, .button:hover { background: var(--wash); }
+    button.primary:hover { background: var(--teal-dark); }
+    button:focus-visible, .button:focus-visible, textarea:focus-visible, input:focus-visible {
+      outline: 3px solid rgba(217, 93, 57, .45);
+      outline-offset: 2px;
+    }
+    label { display: block; margin: 18px 0 8px; font-weight: 750; }
+    textarea {
+      width: 100%;
+      min-height: 210px;
+      resize: vertical;
+      border: 1px solid #b9c7cd;
+      border-radius: 6px;
+      padding: 12px;
+      font: 14px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+    input[type="file"] { width: 100%; padding: 10px; border: 1px dashed #9db4bb; border-radius: 6px; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .kpi { padding: 16px 12px; }
+    .kpi + .kpi { border-left: 1px solid var(--line); }
+    .kpi b { display: block; font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; }
+    .kpi span { color: var(--muted); font-size: 14px; }
+    .bar-row { display: grid; grid-template-columns: 86px 1fr 44px; gap: 12px; align-items: center; margin: 10px 0; }
+    .track { height: 12px; background: var(--wash); border-radius: 999px; overflow: hidden; }
+    .fill { height: 100%; background: var(--teal); border-radius: inherit; }
+    .fill.complaint { background: var(--coral); }
+    .table-wrap { overflow-x: auto; border-top: 1px solid var(--line); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { color: var(--muted); font-weight: 750; white-space: nowrap; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--wash); color: var(--teal-dark); font-weight: 750; white-space: nowrap; }
+    .tag.bad { background: #fbe9e2; color: #9a3d20; }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      background: #f7f9fa;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 16px;
+      font: 14px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+    .error { display: none; margin: 14px 0; padding: 12px 14px; border-left: 4px solid var(--coral); background: #fff4ef; }
+    footer { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); }
+    a { color: var(--teal-dark); }
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: 1fr; }
+      .kpis { grid-template-columns: repeat(2, 1fr); }
+      .kpi:nth-child(3) { border-left: 0; border-top: 1px solid var(--line); }
+      .kpi:nth-child(4) { border-top: 1px solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="eyebrow">김하늘 · 게임 QA 도구</div>
+    <h1>게임 리뷰를<br>QA 액션으로 바꿉니다</h1>
+    <p class="lede">CSV로 넣은 리뷰를 밸런스·과금·버그·UI/UX·콘텐츠·재미·그래픽으로 나누고, 불만이 많은 영역부터 확인할 체크리스트 초안을 만듭니다.</p>
+
+    <div class="notice">
+      <strong>분류 방식은 키워드 규칙입니다.</strong>
+      같은 리뷰는 항상 같은 결과가 나오지만, 표현이 바뀌면 놓칠 수 있습니다. CSV에 카테고리와 감정 라벨이 있으면 그 값을 우선합니다. 파일은 브라우저 안에서만 처리됩니다.
+    </div>
+
+    <div class="grid">
+      <section aria-labelledby="input-title">
+        <h2 id="input-title">리뷰 넣기</h2>
+        <p class="muted">샘플로 먼저 보거나, <code>게임명,장르,리뷰내용</code> 열이 있는 CSV를 넣어 보세요. 카테고리와 감정 열은 선택입니다.</p>
+        <div class="actions">
+          <button class="primary" id="sampleButton" type="button">샘플로 바로 보기</button>
+          <a class="button" href="examples/sample-reviews.csv" download>샘플 CSV 받기</a>
+        </div>
+        <label for="fileInput">CSV 파일</label>
+        <input id="fileInput" type="file" accept=".csv,text/csv">
+        <label for="csvInput">또는 표 붙여넣기</label>
+        <textarea id="csvInput" spellcheck="false" placeholder="게임명,장르,리뷰내용&#10;샘플 RPG,RPG,렉이 심해서 게임이 안 돼요"></textarea>
+        <div class="actions">
+          <button id="analyzeButton" type="button">붙여넣은 표 분석하기</button>
+        </div>
+        <div class="error" id="errorBox" role="alert"></div>
+        <h3>한계</h3>
+        <p class="muted">자동 수집과 분류 정확도 측정은 아직 하지 않았습니다. 체크리스트는 초안이며, 대표 리뷰를 사람이 다시 확인해야 합니다.</p>
+      </section>
+
+      <section aria-labelledby="result-title">
+        <h2 id="result-title">분석 결과</h2>
+        <div class="kpis" aria-live="polite">
+          <div class="kpi"><b id="totalCount">0</b><span>전체 리뷰</span></div>
+          <div class="kpi"><b id="complaintCount">0</b><span>불만</span></div>
+          <div class="kpi"><b id="praiseCount">0</b><span>칭찬</span></div>
+          <div class="kpi"><b id="complaintRate">0%</b><span>불만 비율</span></div>
+        </div>
+
+        <h3>카테고리별 리뷰</h3>
+        <div id="categoryBars"><p class="muted">샘플을 실행하면 결과가 표시됩니다.</p></div>
+
+        <h3>리뷰별 분류</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>게임</th><th>장르</th><th>리뷰</th><th>카테고리</th><th>감정</th><th>기준</th></tr></thead>
+            <tbody id="reviewRows"><tr><td colspan="6" class="muted">아직 분석한 리뷰가 없습니다.</td></tr></tbody>
+          </table>
+        </div>
+
+        <h3>QA 체크리스트 초안</h3>
+        <pre id="checklist">샘플을 실행하면 체크리스트 초안이 만들어집니다.</pre>
+        <div class="actions">
+          <button id="downloadButton" type="button" disabled>체크리스트 Markdown 받기</button>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      대표 프로젝트 · <a href="https://github.com/haneulk1004/Research-game-qa-tool">GitHub 저장소</a> ·
+      이전 프로토타입 · <a href="https://github.com/haneulk1004/universal-game-qa-tool">universal-game-qa-tool</a>
+    </footer>
+  </main>
+
+  <script src="review-core.js"></script>
+  <script>
+    const sampleCsv = `게임명,장르,리뷰내용
+샘플 RPG,RPG,신규 직업이 너무 강해서 밸런스가 무너졌어요
+샘플 RPG,RPG,강화 확률이 너무 낮아서 과금 압박이 심해요
+샘플 RPG,RPG,그래픽이 정말 좋아요
+샘플 RPG,RPG,자동사냥만 하게 돼서 지루해요
+샘플 FPS,FPS,렉이 심해서 게임이 안 돼요
+샘플 FPS,FPS,조작감이 부드럽고 좋아요
+샘플 수집형,캐주얼,뽑기 천장이 너무 높아요
+샘플 수집형,캐주얼,귀여운 캐릭터가 좋아요
+샘플 전략,전략,신규 유닛이 밸런스를 깨트려요
+샘플 전략,전략,전략성이 높아서 재미있어요
+샘플 MOBA,MOBA,특정 챔피언만 OP예요
+샘플 MOBA,MOBA,모바일 최적화가 잘 됐어요`;
+
+    const els = {
+      csv: document.querySelector('#csvInput'),
+      file: document.querySelector('#fileInput'),
+      error: document.querySelector('#errorBox'),
+      total: document.querySelector('#totalCount'),
+      complaints: document.querySelector('#complaintCount'),
+      praises: document.querySelector('#praiseCount'),
+      rate: document.querySelector('#complaintRate'),
+      bars: document.querySelector('#categoryBars'),
+      rows: document.querySelector('#reviewRows'),
+      checklist: document.querySelector('#checklist'),
+      download: document.querySelector('#downloadButton')
+    };
+    let checklistText = '';
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function showError(message) {
+      els.error.textContent = message;
+      els.error.style.display = message ? 'block' : 'none';
+    }
+
+    function analyze(csv) {
+      try {
+        showError('');
+        const reviews = ReviewCore.parseCsv(csv);
+        if (!reviews.length) throw new Error('분석할 리뷰가 없습니다. 리뷰내용 열과 데이터 행을 확인해 주세요.');
+        const summary = ReviewCore.summarize(reviews);
+        els.total.textContent = summary.total;
+        els.complaints.textContent = summary.complaints;
+        els.praises.textContent = summary.praises;
+        els.rate.textContent = `${summary.complaintRate}%`;
+
+        const max = Math.max(...summary.sortedCategories.map(([, count]) => count), 1);
+        els.bars.innerHTML = summary.sortedCategories.map(([category, count]) => `
+          <div class="bar-row">
+            <strong>${escapeHtml(category)}</strong>
+            <div class="track" aria-hidden="true"><div class="fill" style="width:${Math.round((count / max) * 100)}%"></div></div>
+            <span>${count}건</span>
+          </div>`).join('');
+
+        els.rows.innerHTML = reviews.map((review) => `
+          <tr>
+            <td>${escapeHtml(review.game)}</td>
+            <td>${escapeHtml(review.genre)}</td>
+            <td>${escapeHtml(review.review)}</td>
+            <td><span class="tag">${escapeHtml(review.category)}</span></td>
+            <td><span class="tag ${review.sentiment === '불만' ? 'bad' : ''}">${escapeHtml(review.sentiment)}</span></td>
+            <td>${escapeHtml(review.labelSource)}</td>
+          </tr>`).join('');
+
+        checklistText = ReviewCore.buildChecklist(reviews);
+        els.checklist.textContent = checklistText;
+        els.download.disabled = false;
+      } catch (error) {
+        showError(error.message);
+      }
+    }
+
+    document.querySelector('#sampleButton').addEventListener('click', () => {
+      els.csv.value = sampleCsv;
+      analyze(sampleCsv);
+    });
+    document.querySelector('#analyzeButton').addEventListener('click', () => analyze(els.csv.value));
+    els.file.addEventListener('change', async () => {
+      const file = els.file.files[0];
+      if (!file) return;
+      const text = await file.text();
+      els.csv.value = text;
+      analyze(text);
+    });
+    els.download.addEventListener('click', () => {
+      const blob = new Blob([checklistText], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'qa-checklist-draft.md';
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
